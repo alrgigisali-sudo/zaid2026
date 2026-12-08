@@ -395,9 +395,9 @@ body.all .lplan{display:block}
   <span class="saved" id="saved"></span>
   <button class="btn word" id="bWord"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg><span class="t">حفظ&nbsp;</span>Word</button>
   <button class="btn pdf" id="bPdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg><span class="t">حفظ&nbsp;</span>PDF</button>
-  <button class="btn all" id="bAll" title="تحميل كل الملفات مرة وحدة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg><span class="t">الكل&nbsp;</span>ZIP</button>
+  <button class="btn all" id="bAll" title="ملف PDF واحد كامل للطباعة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2M7 14h10v7H7z"/></svg><span class="t">طباعة&nbsp;</span>الكل</button>
   <button class="btn more" id="bMore" aria-label="المزيد">⋯</button>
-  <div class="menu" id="menu"><button id="mAll">⬇ تحميل كل الملفات (ZIP)</button><button id="mImport">استيراد نسخة احتياطية</button><input type="file" id="impf" accept=".json,application/json" hidden><button id="mOpen">فتح كل الدروس في المادة</button><button id="mAdd">إضافة طالب جديد</button><button id="mReset" class="danger">مسح بيانات الطالب الحالي</button></div>
+  <div class="menu" id="menu"><button id="mAll">⬇ تحميل كل الملفات (ZIP + نسخة احتياطية)</button><button id="mImport">استيراد نسخة احتياطية</button><input type="file" id="impf" accept=".json,application/json" hidden><button id="mOpen">فتح كل الدروس في المادة</button><button id="mAdd">إضافة طالب جديد</button><button id="mReset" class="danger">مسح بيانات الطالب الحالي</button></div>
   <div class="panel" id="panel"><h3>طلابي</h3><div class="slist" id="slist"></div><button class="addstu" id="addStu">+ إضافة طالب</button></div>
  </div>
  <nav class="tabs" id="tabs"><button data-view="home" class="on">الرئيسية</button><button data-view="info">المعلومات العامة</button><button data-view="iep">الخطة الفردية</button><button data-view="dist">توزيع المنهج</button><button data-view="subj" class="subjtab">المواد ▾</button><button data-view="beh">السلوك</button><button data-view="final">التقييم النهائي</button><button data-view="report">تقرير ولي الأمر</button></nav>
@@ -2065,20 +2065,20 @@ body.all .lplan{display:block}
     out.push({el:c,np:first}); first=false;});
   }); return out}
  function openAll(on){$$('details.assess,details.lplan').forEach(function(d){if(on){d.dataset.was=d.open?'1':'';d.open=true}else{d.open=!!d.dataset.was}})}
- async function makePdf(views,mode){ await libs(); openAll(true); var J=window.jspdf.jsPDF, pdf=new J({unit:'mm',format:'a4',orientation:'portrait'});
-  var PW=210,PH=297,M=9,CW=PW-2*M, y=M, started=false;
+ async function makePdf(views,mode,into,label){ await libs(); openAll(true); var J=window.jspdf.jsPDF, pdf=into||new J({unit:'mm',format:'a4',orientation:'portrait'});
+  var PW=210,PH=297,M=9,CW=PW-2*M, y=M, started=!!(into&&into.__used);
   document.body.classList.add(mode,'pdf'); window.scrollTo(0,0);
   try{ var bl=blocksOf(views);
-   for(var i=0;i<bl.length;i++){ var b=bl[i]; if(!b.el.offsetHeight) continue; prog('جارٍ التجهيز… '+ar(Math.round((i+1)*100/bl.length))+'٪');
-    var cv=await html2canvas(b.el,{scale:1.5,backgroundColor:b.pad?'#ffffff':null,useCORS:true,logging:false,windowWidth:820});
+   for(var i=0;i<bl.length;i++){ var b=bl[i]; if(!b.el.offsetHeight) continue; prog((label||'جارٍ التجهيز…')+' '+ar(Math.round((i+1)*100/bl.length))+'٪');
+    var cv=await html2canvas(b.el,{scale:1.5,backgroundColor:'#ffffff',useCORS:true,logging:false,windowWidth:820});
     var h=cv.height*CW/cv.width;
     if(started && (b.np || y+h>PH-M)){ if(!(b.np===false && h>PH-2*M && y<=M+1)){pdf.addPage(); y=M;} }
     if(h<=PH-2*M){ pdf.addImage(cv.toDataURL('image/jpeg',0.86),'JPEG',M,y,CW,h); y+=h+3; }
     else { var sliceH=Math.floor(cv.width*(PH-2*M)/CW), off=0; while(off<cv.height){ var hh=Math.min(sliceH,cv.height-off), c2=document.createElement('canvas'); c2.width=cv.width; c2.height=hh; c2.getContext('2d').drawImage(cv,0,off,cv.width,hh,0,0,cv.width,hh); if(off>0){pdf.addPage(); y=M;} pdf.addImage(c2.toDataURL('image/jpeg',0.86),'JPEG',M,y,CW,hh*CW/cv.width); y+=hh*CW/cv.width+3; off+=hh; c2.width=0; } }
-    started=true; cv.width=0; cv.height=0; await new Promise(function(r){setTimeout(r,0)});
+    started=true; pdf.__used=true; cv.width=0; cv.height=0; await new Promise(function(r){setTimeout(r,0)});
    }
   } finally { document.body.classList.remove(mode,'pdf'); openAll(false); }
-  return pdf.output('blob'); }
+  return into?pdf:pdf.output('blob'); }
  async function makeImg(){ await libs(); document.body.classList.add('repmode','pdf'); window.scrollTo(0,0);
   try{ var el=$('#repshot'); var cv=await html2canvas(el,{scale:2,backgroundColor:'#F2F4F8',useCORS:true,logging:false,windowWidth:820});
    return await new Promise(function(r){cv.toBlob(r,'image/jpeg',0.9)}); } finally{document.body.classList.remove('repmode','pdf')} }
@@ -2141,7 +2141,18 @@ body.all .lplan{display:block}
    DB.cur=keep; apply();
    var blob=await Z.generateAsync({type:'blob'}); offer('ملفات الإنجاز - كل الطلاب.zip',blob);
   }catch(e){DB.cur=keep; apply(); msg(e)} finally{busy(btn,false)} }
- $('#bAll').onclick=function(){allZip(this)};
+ async function printAll(btn){
+  var all=false; if(DB.students.length>1){ all=await ask('ملف PDF واحد للطباعة يشمل كل الطلاب ('+ar(DB.students.length)+')؟ اختر «إلغاء» للطالب الحالي فقط.','كل الطلاب'); }
+  busy(btn,true,'جارٍ…'); var keep=DB.cur, ok=false, blob=null, fname;
+  try{ await libs(); var J=window.jspdf.jsPDF, pdf=new J({unit:'mm',format:'a4',orientation:'portrait'});
+   var ids=all?DB.students.map(function(s){return s.id}):[keep];
+   for(var i=0;i<ids.length;i++){ DB.cur=ids[i]; apply(); var nm=nameOf(ids[i]);
+     var views=$$('.view').filter(function(v){return v.dataset.view!=='report'}).concat([$('.view[data-view=report]')]);
+     await makePdf(views,'all',pdf,(ids.length>1?nm+' ('+ar(i+1)+'/'+ar(ids.length)+') ':'')+'جارٍ تجهيز PDF…'); }
+   blob=pdf.output('blob'); fname=all?'ملفات الإنجاز - كل الطلاب.pdf':'ملف الإنجاز كامل - '+nameOf(keep)+'.pdf'; ok=true;
+  }catch(e){ DB.cur=keep; apply(); busy(btn,false); msg(e); return }
+  DB.cur=keep; apply(); busy(btn,false); if(ok) offer(fname,blob); }
+ $('#bAll').onclick=function(){printAll(this)};
  $('#mAll').onclick=function(){$('#menu').classList.remove('open'); allZip($('#bAll'))};
  $('#mImport').onclick=function(){$('#menu').classList.remove('open'); $('#impf').click()};
  $('#impf').addEventListener('change',function(){var f=this.files[0]; this.value=''; if(!f) return; var r=new FileReader(); r.onload=async function(){
