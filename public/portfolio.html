@@ -249,6 +249,8 @@ body.pdf [contenteditable]:empty:before{content:""}
 .dlg p{margin:0 0 14px;font-weight:500}
 .dlg .acts{display:flex;gap:8px;justify-content:flex-end}
 .dlg button{border:0;border-radius:10px;padding:8px 16px;font-weight:600}
+.dlg button{white-space:nowrap;min-width:68px}
+.dlg button.del{background:#FDECEA;color:#B3261E;border:1.5px solid #F3B8B2}
 .dlg .ok{background:#C2412D;color:#fff}.dlg .ok2{background:#2D5FE0;color:#fff}.btn.img{background:#17795F;color:#fff}#repshot{padding:2px}.dlg .no{background:var(--desk)}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--navy);color:#fff;padding:10px 18px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;z-index:60;pointer-events:none;max-width:90vw;text-align:center}
 .toast.on{opacity:1;transform:translateX(-50%)}
@@ -5083,7 +5085,7 @@ body.pdf .pgbar,body.pdf .subdl{display:none!important}
 ٣. التحية بالإنجليزي عند الدخول والخروج.</div><h4>رسالة المعلم</h4><div class="lines" contenteditable="true" data-k="r-msg"></div></div></div></section>
 <p class="foot">إعداد المعلم: علي رحيل البلوي · تبوك</p>
 </main>
-<div class="dlg" id="dlg"><div><p id="dlgT"></p><div class="acts"><button class="no" id="dlgN">إلغاء</button><button class="ok" id="dlgY">نعم</button></div></div></div>
+<div class="dlg" id="dlg"><div><p id="dlgT"></p><div class="acts"><button class="no" id="dlgN">إلغاء</button><button class="del" id="dlgD" style="display:none">🗑 حذف</button><button class="ok" id="dlgY">نعم</button></div></div></div>
 <div class="toast" id="toast"></div>
 <script>
 (function(){
@@ -5097,6 +5099,8 @@ body.pdf .pgbar,body.pdf .subdl{display:none!important}
  var toastT; function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove('on')},2200)}
  function ask(m,ok){return new Promise(function(res){$('#dlgT').textContent=m;$('#dlgY').textContent=ok||'نعم';$('#dlgN').textContent='إلغاء';$('#dlgN').style.display='';$('#dlgY').className='ok';var d=$('#dlg');d.classList.add('open');
   $('#dlgY').onclick=function(){d.classList.remove('open');res(true)};$('#dlgN').onclick=function(){d.classList.remove('open');res(false)}})}
+ function ask3(m){return new Promise(function(res){var d=$('#dlg'),D=$('#dlgD'),Y=$('#dlgY'),N=$('#dlgN');$('#dlgT').textContent=m;Y.textContent='تغيير';Y.className='ok';N.textContent='إلغاء';N.style.display='';D.style.display='';d.classList.add('open');
+  var done=function(v){d.classList.remove('open');D.style.display='none';D.onclick=null;res(v)};Y.onclick=function(){done('change')};N.onclick=function(){done(false)};D.onclick=function(){done('del')}})}
  // ---------- defaults
  var DEF={}; $$('[data-k]').forEach(function(el){DEF[el.dataset.k]=el.innerHTML});
  // ---------- store
@@ -5224,7 +5228,9 @@ body.pdf .pgbar,body.pdf .subdl{display:none!important}
   var rc=e.target.closest('.rc,.rc2,.ck'); if(rc){var kk='R|'+rc.dataset.g, st=S(); if(st.e[kk]===rc.dataset.v) delete st.e[kk]; else st.e[kk]=rc.dataset.v; extras(); persist(); return;}
   var cbx=e.target.closest('.cb,.cb2'); if(cbx){var kc='C|'+cbx.dataset.c; if(S().e[kc]==='1') delete S().e[kc]; else S().e[kc]='1'; extras(); persist(); return;}
   var sv=e.target.closest('.srv'); if(sv){var k2=sv.dataset.k2; if(S().e[k2]==='1') delete S().e[k2]; else S().e[k2]='1'; extras(); persist(); return;}
-  var ph=e.target.closest('#photo,#logo'); if(ph){var has=ph.classList.contains('has'); if(has && await ask(ph.id==='photo'?'تغيير صورة الطالب؟':'تغيير شعار المدرسة؟','تغيير')===false){ if(await ask('حذف الصورة؟','حذف')){if(ph.id==='photo') delete S().photo; else delete DB.logo; extras(); flush();} return;} FMODE=ph.id; $('#file').click(); return;}
+  var ph=e.target.closest('#photo,#logo'); if(ph){var has=ph.classList.contains('has'), isP=ph.id==='photo'; if(has){ var r=await ask3(isP?'صورة الطالب: تغيير أو حذف؟':'شعار المدرسة: تغيير أو حذف؟'); if(!r) return;
+    if(r==='del'){ if(await ask(isP?'متأكد تبغى تحذف صورة الطالب؟':'متأكد تبغى تحذف شعار المدرسة؟','نعم، احذف')){ if(isP) delete S().photo; else delete DB.logo; extras(); flush(); toast(isP?'تم حذف صورة الطالب':'تم حذف الشعار'); } return; } }
+    FMODE=ph.id; $('#file').click(); return;}
   var g=e.target.closest('[data-go]'); if(g){show(g.dataset.go); return;}
   var pl=e.target.closest('.pill[data-lesson]'); if(pl && !e.target.closest('[contenteditable]:focus')){var id=pl.dataset.lesson, si=id.split('-')[0].slice(1); show('s'+si); var L=$('#'+id); var sec=L.closest('.subject'); sec.dataset.sf='0'; $$('.semsel button',sec).forEach(function(x){x.classList.toggle('on',x.dataset.s==='0')}); L.classList.add('open'); setTimeout(function(){L.scrollIntoView({behavior:'smooth',block:'start'})},60); return;}
   var rs=e.target.closest('.rsem button'); if(rs){$$('.rsem button').forEach(function(x){x.classList.toggle('on',x===rs)}); RSEM=rs.dataset.r; renderReport(); return;}
