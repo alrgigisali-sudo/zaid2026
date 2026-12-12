@@ -623,6 +623,15 @@ body.pdf .fpage>*,.fpage>*{flex-shrink:0}
 body.pdf .fpage{padding:16px 26px 10px!important}
 body.pdf .fhd{padding:6px 14px;margin-bottom:4px}body.pdf .fhd-t b{font-size:18px}
 @media (max-width:820px){.fhd{flex-direction:column;align-items:flex-start}.fhd-m{justify-content:flex-start}}
+.pgbar{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin:14px auto -6px;max-width:794px;width:100%}
+.pgbar span{margin-inline-end:auto;font-size:12.5px;color:#5B6785;font-weight:600}
+.pgb{border:0;border-radius:9px;padding:6px 12px;font-weight:700;font-size:12.5px;cursor:pointer;color:#fff;font-family:inherit}
+.pgb.pdf{background:#D8452F}.pgb.word{background:#2B5BD7}.pgb:disabled{opacity:.6}
+.lpbar~.pgbar,.pgbar+.lview{max-width:none}
+.subdl{display:inline-flex;gap:6px;flex-wrap:wrap}
+#dOne,#wOne{display:none}
+body.pdf .pgbar,body.pdf .subdl{display:none!important}
+@media print{.pgbar,.subdl{display:none}}
 @media print{.top,.foot{display:none}}
 </style>
 </head>
@@ -5183,7 +5192,7 @@ body.pdf .fhd{padding:6px 14px;margin-bottom:4px}body.pdf .fhd-t b{font-size:18p
  function reportData(){var st=S(), out=[];
   $$('.subject').forEach(function(s){var col=getComputedStyle(s).getPropertyValue('--c').trim(), y=[],p=[],tot=0,rest=0;
    $$('.lesson',s).forEach(function(l){ if(RSEM!=='0' && l.dataset.sem!==RSEM) return; $$('.obj',l).forEach(function(o){tot++; var v=st.c[o.dataset.r], t=tx($('.otext',o)).replace(/^أن /,''); if(v==='y') y.push(t); else if(v==='p') p.push(t); else rest++;})});
-   out.push({name:tx($('.dv-in h2',s)),col:col,y:y,p:p,tot:tot,rest:rest,pct:tot?Math.round(y.length*100/tot):0});});
+   out.push({name:snRaw(s),col:col,y:y,p:p,tot:tot,rest:rest,pct:tot?Math.round(y.length*100/tot):0});});
   var by=[],bpp=[],bt=0,brest=0; $$('.beh .obj').forEach(function(o){var t=tx($('.otext',o)); if(/^هدف إضافي/.test(t)) return; bt++; var v=st.c[o.dataset.r]; t=t.replace(/^أن /,''); if(v==='y') by.push(t); else if(v==='p') bpp.push(t); else brest++;});
   out.push({name:'السلوك والمهارات الاجتماعية',col:'#8E3B8A',y:by,p:bpp,tot:bt,rest:brest,pct:bt?Math.round(by.length*100/bt):0,beh:1});
   return out}
@@ -5300,24 +5309,15 @@ body.pdf .fhd{padding:6px 14px;margin-bottom:4px}body.pdf .fhd-t b{font-size:18p
  function perTxt(g){var v=S().e['R|'+g]; return v==='0'?'☑ فصلية  ☐ سنوية':v==='1'?'☐ فصلية  ☑ سنوية':'☐ فصلية  ☐ سنوية'}
  function infoHtml(){var v=$('.view[data-view=info]'), h='<h1 style="color:#1B2560;font-size:22pt">المعلومات العامة</h1>';
   $$('.card.sec',v).forEach(function(c){var t=$('h3',c); h+='<h3 style="color:#111833;text-decoration:underline">'+esc(tx(t))+'</h3>'; var p=$('.period',c); if(p) h+='<p>'+perTxt($('.ck',p).dataset.g)+'</p>'; var ins=$('.instr',c); if(ins) h+='<p style="font-size:9.5pt">'+esc(tx(ins))+'</p>'; $$('table',c).forEach(function(tb){h+=tblHtml(tb)}); var n=$('.lines',c); if(n) h+='<p><b>ملاحظات أخرى:</b> '+(esc(tx(n))||'..............................................')+'</p>'; h+='<br style="page-break-before:always" clear="all">';}); return h}
- function wordHtml(){
-  var K=function(k){return esc(tx($('[data-k="'+k+'"]')))};
-  var h='<p style="font-weight:bold;line-height:1.6">'+['cv-h1','cv-h2','cv-h3','cv-h4','cv-h5'].map(K).join('<br>')+'</p><p>&nbsp;</p><h1 style="font-size:40pt;color:#1B2560;text-align:center;margin:40pt 0 20pt">ملف إنجاز الطالب</h1><p style="text-align:center;font-size:20pt"><b>الطالب:</b> '+esc(nameOf(DB.cur))+'</p><p style="text-align:center;font-size:16pt"><b>الصف:</b> '+K('cv-cls')+' &nbsp; <b>العام:</b> '+K('cv-yr')+'</p><p>&nbsp;</p><p style="font-size:15pt"><b>المعلم:</b> '+K('cv-tch')+'<br><b>مدير المدرسة:</b> '+K('cv-mgr')+'</p><br style="page-break-before:always" clear="all">';
-  if(S().photo) h+='<p><img src="'+S().photo+'" width="110" height="110"></p>';
-  h+='<br style="page-break-before:always" clear="all">'+infoHtml();
-  var iv=$('.view[data-view=iep]'); h+='<br style="page-break-before:always" clear="all"><h2>الخطة التربوية الفردية</h2><table>'+$$('.field',iv).map(function(f){return '<tr><th style="width:35%">'+esc(tx($('label',f)))+'</th><td>'+esc(tx($('.val',f)))+'</td></tr>'}).join('')+'</table><h3>مستوى الأداء الحالي</h3><table><tr><th>المجال</th><th>نقاط القوة</th><th>نقاط الاحتياج</th></tr>'+$$('.plv tbody tr').map(function(r){return '<tr>'+$$('td',r).map(function(d){return '<td>'+esc(tx(d))+'</td>'}).join('')+'</tr>'}).join('')+'</table><h3>فريق الخطة</h3><table><tr><th>الصفة</th><th>الاسم</th><th>التوقيع</th></tr>'+$$('tbody tr',$('.sig',iv)).map(function(r){return '<tr style="height:26pt">'+$$('td',r).map(function(d){return '<td>'+esc(tx(d))+'</td>'}).join('')+'</tr>'}).join('')+'</table>';
-  var PF=['بشكل صحيح','بشكل مقبول','قدر الإمكان'], st0=S();
-  var box=function(on,t){return (on?'☑ ':'☐ ')+t};
-  var pfTxt=function(g){var v=st0.e['R|'+g]; return PF.map(function(t,i){return box(v===String(i),t)}).join('&nbsp;&nbsp; ')};
-  var L=function(el){return $$('.cb2',el).map(function(c){return box(c.classList.contains('on'),esc(c.textContent))}).join('<br>')};
-  var TD='style="border:1.5pt solid #1B2560;padding:4pt;vertical-align:top"', TL='style="border:1.5pt solid #1B2560;padding:4pt;background:#EEF0F5;font-weight:bold;vertical-align:top"';
-  h+='<br style="page-break-before:always" clear="all"><h1 style="font-size:34pt;color:#1B2560;text-align:center;margin-top:200pt">الخطة التعليمية</h1>';
-  $$('.subject').forEach(function(s){ var sn=esc(tx($('.dv-in h2',s)));
-   h+='<br style="page-break-before:always" clear="all"><h1 style="font-size:34pt;color:#1B2560;text-align:center;margin-top:200pt">'+sn+'</h1>';
-   var asd=$('details.assess',s); if(asd){h+='<br style="page-break-before:always" clear="all"><h2 style="text-align:center">مستوى الأداء الحالي</h2><p style="text-align:center">'+perTxt($('.ck',asd).dataset.g)+'</p><p><b>المادة:</b> '+sn+'</p>'+tblHtml($$('table',asd)[0])+'<br style="page-break-before:always" clear="all"><h2 style="text-align:center">التقديرات البعدية</h2><p><b>المادة:</b> '+sn+'</p>'+tblHtml($$('table',asd)[1]);}
-   $$('.lesson',s).forEach(function(l){ var lk=l.id, f=$('.fpage',l);
+ var PF=['بشكل صحيح','بشكل مقبول','قدر الإمكان'];
+ var box=function(on,t){return (on?'☑ ':'☐ ')+t};
+ var pfTxt=function(g){var v=S().e['R|'+g]; return PF.map(function(t,i){return box(v===String(i),t)}).join('&nbsp;&nbsp; ')};
+ var L=function(el){return $$('.cb2',el).map(function(c){return box(c.classList.contains('on'),esc(c.textContent))}).join('<br>')};
+ var TD='style="border:1.5pt solid #1B2560;padding:4pt;vertical-align:top"', TL='style="border:1.5pt solid #1B2560;padding:4pt;background:#EEF0F5;font-weight:bold;vertical-align:top"';
+ function snRaw(s){return tx($(':scope > .divider .dv-in h2',s)||$('.dv-in h2',s))}
+ function snOf(s){return esc(snRaw(s))}
+ function lessonWord(l,sn){ var st0=S(), lk=l.id, f=$('.fpage',l), h='';
     var proc=$('.proc',f);
-    h+='<br style="page-break-before:always" clear="all">';
     h+='<table style="border-collapse:collapse;width:100%"><tr><td '+TL+'>المادة</td><td '+TD+'>'+sn+'</td><td '+TL+'>الموضوع</td><td '+TD+'>'+esc(tx($('.lt b',l)))+'</td></tr>'+
       '<tr><td '+TL+'>الهدف العام</td><td '+TD+' colspan="2">'+esc(tx($('[data-k="'+lk+'-goal"]',f)))+'</td><td '+TD+'><b>معيار الأداء</b><br>'+pfTxt(lk+'-gpf')+'</td></tr>'+
       '<tr><td '+TL+'>من</td><td '+TD+'>'+esc(tx($('[data-k="'+lk+'-from"]',f)))+'</td><td '+TL+'>إلى</td><td '+TD+'>'+esc(tx($('[data-k="'+lk+'-to"]',f)))+'</td></tr></table>';
@@ -5327,19 +5327,92 @@ body.pdf .fhd{padding:6px 14px;margin-bottom:4px}body.pdf .fhd-t b{font-size:18p
     h+='<table style="border-collapse:collapse;width:100%;margin-top:6pt"><tr><td '+TL+' colspan="2" style="text-align:center">تقويم الخطة</td></tr>';
     var it=$$('.evi',f); for(var q=0;q<it.length;q+=2){ h+='<tr>'+[it[q],it[q+1]].map(function(x){ if(!x) return '<td '+TD+'></td>'; var v=st0.e['R|'+$('.rc2',x).dataset.g]; return '<td '+TD+'><b>'+esc(tx($('b',x)))+'</b> '+box(v==='0','مناسبة')+' '+box(v==='1','غير مناسبة')+' بسبب: '+esc(tx($('[data-k]',x)))+'</td>'}).join('')+'</tr>'; }
     h+='</table>';
-   });});
+    return h; }
+ function assessWord(s,which){ var sn=snOf(s), asd=$('details.assess',s), h=''; if(!asd) return '';
+  if(which!==1) h+='<h2 style="text-align:center">مستوى الأداء الحالي</h2><p style="text-align:center">'+perTxt($('.ck',asd).dataset.g)+'</p><p><b>المادة:</b> '+sn+'</p>'+tblHtml($$('table',asd)[0]);
+  if(which===undefined) h+='<br style="page-break-before:always" clear="all">';
+  if(which!==0) h+='<h2 style="text-align:center">التقديرات البعدية</h2><p><b>المادة:</b> '+sn+'</p>'+tblHtml($$('table',asd)[1]);
+  return h; }
+ function subjWord(s){ var sn=snOf(s); var h='<h1 style="font-size:34pt;color:#1B2560;text-align:center;margin-top:200pt">'+sn+'</h1><br style="page-break-before:always" clear="all">'+assessWord(s);
+  $$('.lesson',s).forEach(function(l){ h+='<br style="page-break-before:always" clear="all">'+lessonWord(l,sn); }); return h; }
+ function secWord(c){var t=$('h3',c), h='<h3 style="color:#111833;text-decoration:underline">'+esc(tx(t))+'</h3>'; var p=$('.period',c); if(p) h+='<p>'+perTxt($('.ck',p).dataset.g)+'</p>'; var ins=$('.instr',c); if(ins) h+='<p style="font-size:9.5pt">'+esc(tx(ins))+'</p>'; $$('table',c).forEach(function(tb){h+=tblHtml(tb)}); var n=$('.lines',c); if(n) h+='<p><b>ملاحظات أخرى:</b> '+(esc(tx(n))||'..............................................')+'</p>'; return h}
+ function iepWord(){ var iv=$('.view[data-view=iep]'); return '<h2>الخطة التربوية الفردية</h2><table>'+$$('.field',iv).map(function(f){return '<tr><th style="width:35%">'+esc(tx($('label',f)))+'</th><td>'+esc(tx($('.val',f)))+'</td></tr>'}).join('')+'</table><h3>مستوى الأداء الحالي</h3><table><tr><th>المجال</th><th>نقاط القوة</th><th>نقاط الاحتياج</th></tr>'+$$('.plv tbody tr').map(function(r){return '<tr>'+$$('td',r).map(function(d){return '<td>'+esc(tx(d))+'</td>'}).join('')+'</tr>'}).join('')+'</table>'; }
+ function wrapWord(h){ var css='body{font-family:Tahoma,Arial;direction:rtl;font-size:11.5pt;color:#18202F}h2{font-size:16pt;color:#13264A}h3{font-size:13pt}table{border-collapse:collapse;width:100%;margin:4pt 0}th{background:#13264A;color:#fff;padding:4pt;border:1px solid #C9D0DD;font-size:10.5pt}td{border:1px solid #C9D0DD;padding:4pt;vertical-align:top;font-size:10.5pt}';
+  return '<html dir="rtl"><head><meta charset="utf-8"><style>'+css+'</style></head><body dir="rtl">'+h+'</body></html>'; }
+ function wordHtml(){
+  var K=function(k){return esc(tx($('[data-k="'+k+'"]')))};
+  var h='<p style="font-weight:bold;line-height:1.6">'+['cv-h1','cv-h2','cv-h3','cv-h4','cv-h5'].map(K).join('<br>')+'</p><p>&nbsp;</p><h1 style="font-size:40pt;color:#1B2560;text-align:center;margin:40pt 0 20pt">ملف إنجاز الطالب</h1><p style="text-align:center;font-size:20pt"><b>الطالب:</b> '+esc(nameOf(DB.cur))+'</p><p style="text-align:center;font-size:16pt"><b>الصف:</b> '+K('cv-cls')+' &nbsp; <b>العام:</b> '+K('cv-yr')+'</p><p>&nbsp;</p><p style="font-size:15pt"><b>المعلم:</b> '+K('cv-tch')+'<br><b>مدير المدرسة:</b> '+K('cv-mgr')+'</p><br style="page-break-before:always" clear="all">';
+  if(S().photo) h+='<p><img src="'+S().photo+'" width="110" height="110"></p>';
+  h+='<br style="page-break-before:always" clear="all">'+infoHtml();
+  h+='<br style="page-break-before:always" clear="all">'+iepWord();
+  h+='<br style="page-break-before:always" clear="all"><h1 style="font-size:34pt;color:#1B2560;text-align:center;margin-top:200pt">الخطة التعليمية</h1>';
+  $$('.subject').forEach(function(s){ h+='<br style="page-break-before:always" clear="all">'+subjWord(s); });
   var css='body{font-family:Tahoma,Arial;direction:rtl;font-size:11.5pt;color:#18202F}h2{font-size:16pt;color:#13264A}h3{font-size:13pt}table{border-collapse:collapse;width:100%;margin:4pt 0}th{background:#13264A;color:#fff;padding:4pt;border:1px solid #C9D0DD;font-size:10.5pt}td{border:1px solid #C9D0DD;padding:4pt;vertical-align:top;font-size:10.5pt}';
   return '<html dir="rtl"><head><meta charset="utf-8"><style>'+css+'</style></head><body dir="rtl">'+h+'</body></html>';
  }
- async function docxBlob(){ if(!window.JSZip) await loadJs('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js');
+ async function docxBlob(html,land){ if(!window.JSZip) await loadJs('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js');
    var z=new JSZip(), X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
    z.file('[Content_Types].xml',X+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="htm" ContentType="application/xhtml+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
    z.file('_rels/.rels',X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
    z.file('word/_rels/document.xml.rels',X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="htmlChunk" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/aFChunk" Target="/word/afchunk.htm"/></Relationships>');
-   z.file('word/document.xml',X+'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body><w:altChunk r:id="htmlChunk"/><w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="900" w:right="900" w:bottom="900" w:left="900" w:header="708" w:footer="708" w:gutter="0"/><w:bidi/></w:sectPr></w:body></w:document>');
-   z.file('word/afchunk.htm','﻿'+wordHtml());
+   z.file('word/document.xml',X+'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body><w:altChunk r:id="htmlChunk"/><w:sectPr>'+(land?'<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>':'<w:pgSz w:w="11906" w:h="16838"/>')+'<w:pgMar w:top="900" w:right="900" w:bottom="900" w:left="900" w:header="708" w:footer="708" w:gutter="0"/><w:bidi/></w:sectPr></w:body></w:document>');
+   z.file('word/afchunk.htm','﻿'+(html||wordHtml()));
    return await z.generateAsync({type:'blob'}); }
  $('#bWord').onclick=async function(){var btn=this; busy(btn,true,'جارٍ…'); try{ offer('ملف إنجاز - '+nameOf(DB.cur)+'.docx', await docxBlob()); }catch(e){msg(e)} finally{busy(btn,false)} };
+ // ===== per-page PDF / Word =====
+ function nl(s){return esc(s).replace(/\n/g,'<br>')}
+ function lpWord(p){ var H=function(sel){return esc(tx($(sel,p)))};
+  var h='<table style="border:0;width:100%"><tr><td style="border:0;width:33%;font-weight:bold;line-height:1.6">'+$$('.lp-r p',p).map(function(x){return esc(tx(x))}).join('<br>')+'</td><td style="border:0;text-align:center"><span style="font-size:22pt;color:#1B2560;font-weight:bold">'+H('.lp-c h2')+'</span><br><span style="font-size:13pt">'+H('.lp-c p')+'</span></td><td style="border:0;width:25%;text-align:left;font-weight:bold">١٤٤٨هـ</td></tr></table>';
+  h+='<p style="background:#EEF3FC;padding:4pt;border:1px solid #D5E0F5">'+$$('.lp-info span',p).filter(function(s){return !s.closest('.lp-info span span')&&s.parentNode.classList.contains('lp-info')}).map(function(s){return esc(tx(s))}).join(' &nbsp;|&nbsp; ')+'</p>';
+  var nt=$('.lp-note',p); if(nt) h+='<p style="color:#8A5A00;font-weight:bold">'+esc(tx(nt))+'</p>';
+  if(p.classList.contains('dpage')){ var cs=$$('.dcard',p), rows='';
+   for(var i=0;i<cs.length;i+=6){ rows+='<tr>'+cs.slice(i,i+6).map(function(c){ var bg=c.classList.contains('hol')?'#EE8A1E':c.classList.contains('exam')?'#2E8A4C':'#2448A8'; var n=$('.dc-n',c);
+     return '<td style="width:16.6%;padding:0;vertical-align:top"><p style="background:'+bg+';color:#fff;text-align:center;font-weight:bold;margin:0;padding:3pt">'+esc(tx($('.dc-h',c)))+'</p><p style="text-align:center;font-size:8.5pt;margin:2pt">'+esc((($('.dc-d',c)||{}).firstChild||{}).textContent||'')+'<br>'+esc(tx($('.dc-d small',c)))+'</p>'+(n?'<p style="font-size:8pt;color:#8A5A00;text-align:center;margin:2pt">'+esc(tx(n))+'</p>':'')+'<p style="text-align:center;font-weight:bold;margin:3pt">'+esc(tx($('.dc-l',c)))+'</p></td>'; }).join('')+'</tr>'; }
+   h+='<table>'+rows+'</table>';
+  } else {
+   var tb=$('.wtbl',p); h+='<table><tr>'+$$('th',tb).map(function(t){return '<th>'+esc(tx(t))+'</th>'}).join('')+'</tr>'+$$('tbody tr',tb).map(function(r){ return '<tr>'+$$('td',r).map(function(d,i){ var cks=$$('.ck',d); if(cks.length) return '<td>'+cks.map(function(c){return box(c.classList.contains('on'),esc(c.textContent))}).join('<br>')+'</td>'; if(d.classList.contains('ws-l')) return '<td><b>'+esc(tx($('b',d)))+'</b><br><span style="font-size:9pt;color:#5B6785">'+esc(tx($('small',d)))+'</span></td>'; return '<td'+(i===0?' style="font-weight:bold;background:#EEF1FA"':'')+(d.colSpan>1?' colspan="'+d.colSpan+'"':'')+'>'+nl(d.innerText||tx(d))+'</td>'; }).join('')+'</tr>'; }).join('')+'</table>';
+  }
+  h+='<p>'+$$('.lp-foot>span',p).map(function(s){return esc(tx(s))||''}).join(' &nbsp;&nbsp;&nbsp; ')+'</p>';
+  return h; }
+ function pageInfo(p){ // -> {land, word(), name}
+  var nm=safe(nameOf(DB.cur)), s=p.closest('.subject');
+  if(p.classList.contains('fpage')){ var l=p.closest('.lesson'), sn=snOf(s); return {name:'خطة درس - '+safe(snRaw(s))+' - د'+tx($('.lh .no',l))+' '+safe(tx($('.lt b',l)))+' - '+nm, word:function(){return lessonWord(l,sn)}}; }
+  if(p.classList.contains('apage')){ var i=$$('.apage',p.closest('details')).indexOf(p); return {name:safe(snRaw(s))+' - '+(i?'التقديرات البعدية':'مستوى الأداء الحالي')+' - '+nm, word:function(){return assessWord(s,i)}}; }
+  if(p.classList.contains('ipg')){ return {name:'المعلومات العامة - '+safe(tx($('.ipg-top b',p)))+' - '+nm, word:function(){ return '<h2>'+esc(tx($('.ipg-top b',p)))+'</h2>'+$$('.card.sec',p).map(secWord).join('<br>'); }}; }
+  if(p.classList.contains('ipage')) return {name:'الخطة الفردية - '+nm, word:iepWord};
+  if(p.classList.contains('lpage')){ var sm=p.dataset.sem==='1'?'الأول':'الثاني';
+   var name=p.classList.contains('dpage')?'توزيع المنهج - '+safe(tx($('.lp-c p b',p)))+' - الفصل '+sm:'الخطة الأسبوعية - الأسبوع '+ar(p.dataset.w)+' - الفصل '+sm+' - '+nm;
+   return {land:true, name:name, word:function(){return lpWord(p)}}; }
+ }
+ async function pagePdf(p,land){ await libs(); var J=window.jspdf.jsPDF, pdf=new J({unit:'mm',format:'a4',orientation:land?'landscape':'portrait'});
+  p.classList.add('pr'); document.body.classList.add('pdf','lpsel'); window.scrollTo(0,0);
+  try{ var cv=await html2canvas(p,{scale:1.6,backgroundColor:'#ffffff',useCORS:true,logging:false,windowWidth:land?1200:880});
+   var PW=land?297:210, PH=land?210:297, fw=PW, fh=cv.height*PW/cv.width; if(fh>PH){fw=PW*PH/fh; fh=PH;}
+   pdf.addImage(cv.toDataURL('image/jpeg',0.9),'JPEG',(PW-fw)/2,0,fw,fh); return pdf.output('blob');
+  } finally { p.classList.remove('pr'); document.body.classList.remove('pdf','lpsel'); window.dispatchEvent(new Event('resize')); } }
+ function targetOf(bar){ var n=bar.nextElementSibling; if(n&&n.classList.contains('lview')) return $('.lpage.on',n); return n; }
+ function addBars(){
+  var mk=function(lab){var d=document.createElement('div'); d.className='pgbar np'; d.innerHTML='<span>'+lab+'</span><button class="pgb pdf" data-pg="pdf">⬇ PDF</button><button class="pgb word" data-pg="word">⬇ Word</button>'; return d};
+  $$('.fpage').forEach(function(p){p.parentNode.insertBefore(mk('هذا النموذج'),p)});
+  $$('details.assess .apage').forEach(function(p,i){p.parentNode.insertBefore(mk('هذه الصفحة'),p)});
+  $$('.view[data-view=info] .ipg').forEach(function(p){p.parentNode.insertBefore(mk('هذه الصفحة'),p)});
+  $$('.view[data-view=iep] .ipage').forEach(function(p){p.parentNode.insertBefore(mk('هذه الصفحة'),p)});
+  $$('.lview').forEach(function(v){v.parentNode.insertBefore(mk('الصفحة المعروضة'),v)});
+  $$('.subject .tools').forEach(function(t){ var d=document.createElement('span'); d.className='subdl'; d.innerHTML='<button class="pgb pdf" data-sub="pdf">⬇ المادة كاملة PDF</button><button class="pgb word" data-sub="word">⬇ المادة كاملة Word</button>'; t.appendChild(d); });
+ }
+ addBars();
+ document.addEventListener('click',async function(e){
+  var b=e.target.closest('[data-pg],[data-sub]'); if(!b) return; e.preventDefault(); e.stopPropagation();
+  var old=b.textContent; b.disabled=true; b.textContent='جارٍ…';
+  try{
+   if(b.dataset.sub){ var s=b.closest('.subject'), fn=safe(snRaw(s))+' - خطط الدروس - '+safe(nameOf(DB.cur));
+     if(b.dataset.sub==='pdf') offer(fn+'.pdf', await makePdf([s],'all',null,'جارٍ تجهيز المادة…'));
+     else offer(fn+'.docx', await docxBlob(wrapWord(subjWord(s))));
+   } else { var p=targetOf(b.closest('.pgbar')); if(!p) return; var I=pageInfo(p);
+     if(b.dataset.pg==='pdf') offer(I.name+'.pdf', await pagePdf(p,I.land));
+     else offer(I.name+'.docx', await docxBlob(wrapWord(I.word()),I.land)); }
+  }catch(err){msg(err)} finally{ b.disabled=false; b.textContent=old; }
+ },true);
  function safe(n){return String(n).replace(/[\\/:*?"<>|#&']/g,' ').replace(/\s+/g,' ').trim()||'طالب'}
  async function allZip(btn){ busy(btn,true,'جارٍ…'); var keep=DB.cur, keepView=($('.view.on')||{}).dataset; 
   try{ if(!window.JSZip) await loadJs('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'); await libs();
